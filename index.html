@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sunrise & Sunset</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: background 2s ease;
+            overflow: hidden;
+        }
+
+        body.morning {
+            background: linear-gradient(to bottom, #87CEEB 0%, #FDB462 50%, #FFE5B4 100%);
+        }
+
+        body.evening {
+            background: linear-gradient(to bottom, #1a2a44 0%, #ff6b35 40%, #f7931e 70%, #fdc830 100%);
+        }
+
+        body.night {
+            background: linear-gradient(to bottom, #0a1128 0%, #1c2541 50%, #2d3561 100%);
+        }
+
+        .container {
+            text-align: center;
+            color: white;
+            position: relative;
+            z-index: 10;
+        }
+
+        .main-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 60px 80px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            min-width: 700px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 50px;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+
+        .sun-path-container {
+            position: relative;
+            height: 300px;
+            margin: 40px 0;
+            overflow: visible;
+        }
+
+        svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .path-line {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.3);
+            stroke-width: 2;
+            stroke-dasharray: 5, 5;
+        }
+
+        .horizon-line {
+            stroke: rgba(255, 255, 255, 0.4);
+            stroke-width: 2;
+        }
+
+        .sun {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fff9e6, #ffed4e 30%, #ff9800);
+            box-shadow: 0 0 60px rgba(255, 200, 0, 0.8), 0 0 100px rgba(255, 150, 0, 0.4);
+            position: absolute;
+            transition: all 2s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translate(-50%, -50%);
+        }
+
+        .sun.morning-glow {
+            background: radial-gradient(circle at 30% 30%, #fff9e6, #ffed4e 30%, #ff9800);
+            box-shadow: 0 0 60px rgba(255, 200, 0, 0.8), 0 0 100px rgba(255, 150, 0, 0.4);
+        }
+
+        .sun.evening-glow {
+            background: radial-gradient(circle at 30% 30%, #ffb347, #ff6b35 40%, #d84315);
+            box-shadow: 0 0 60px rgba(255, 100, 50, 0.8), 0 0 100px rgba(255, 70, 30, 0.4);
+        }
+
+        .label {
+            position: absolute;
+            color: white;
+            font-size: 1.1em;
+            font-weight: 300;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            opacity: 0.9;
+        }
+
+        .sunrise-label {
+            left: 50px;
+            bottom: 20px;
+        }
+
+        .sunset-label {
+            right: 50px;
+            bottom: 20px;
+        }
+
+        .controls {
+            margin-top: 60px;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 18px 50px;
+            font-size: 1.2em;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 500;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.8);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.active {
+            background: rgba(255, 255, 255, 0.35);
+            border-color: white;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.6);
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 2s ease;
+        }
+
+        .stars.visible {
+            opacity: 1;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .clouds {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 2s ease;
+        }
+
+        .clouds.visible {
+            opacity: 0.6;
+        }
+
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 100px;
+            animation: floatCloud 30s infinite linear;
+        }
+
+        @keyframes floatCloud {
+            from { transform: translateX(-200px); }
+            to { transform: translateX(calc(100vw + 200px)); }
+        }
+    </style>
+</head>
+<body class="morning">
+    <div class="stars" id="stars"></div>
+    <div class="clouds" id="clouds"></div>
+    
+    <div class="container">
+        <div class="main-card">
+            <h1>Sunrise & Sunset</h1>
+            
+            <div class="sun-path-container">
+                <svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid meet">
+                    <!-- Horizon line -->
+                    <line x1="0" y1="200" x2="600" y2="200" class="horizon-line" />
+                    
+                    <!-- Sun path arc -->
+                    <path d="M 50 200 Q 300 50 550 200" class="path-line" />
+                </svg>
+                
+                <div class="sun morning-glow" id="sun"></div>
+                
+                <div class="label sunrise-label">Sunrise</div>
+                <div class="label sunset-label">Sunset</div>
+            </div>
+
+            <div class="controls">
+                <button onclick="setSunrise()" id="sunriseBtn" class="active">Sunrise</button>
+                <button onclick="setSunset()" id="sunsetBtn">Sunset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const body = document.body;
+        const sun = document.getElementById('sun');
+        const sunriseBtn = document.getElementById('sunriseBtn');
+        const sunsetBtn = document.getElementById('sunsetBtn');
+        const starsContainer = document.getElementById('stars');
+        const cloudsContainer = document.getElementById('clouds');
+
+        // Create stars
+        for (let i = 0; i < 100; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.width = Math.random() * 3 + 1 + 'px';
+            star.style.height = star.style.width;
+            star.style.animationDelay = Math.random() * 3 + 's';
+            starsContainer.appendChild(star);
+        }
+
+        // Create clouds
+        for (let i = 0; i < 5; i++) {
+            const cloud = document.createElement('div');
+            cloud.className = 'cloud';
+            cloud.style.top = Math.random() * 50 + 10 + '%';
+            cloud.style.width = Math.random() * 100 + 100 + 'px';
+            cloud.style.height = Math.random() * 30 + 40 + 'px';
+            cloud.style.animationDelay = Math.random() * 10 + 's';
+            cloud.style.animationDuration = Math.random() * 20 + 20 + 's';
+            cloudsContainer.appendChild(cloud);
+        }
+
+        // Calculate position on arc
+        function getArcPosition(t) {
+            // Quadratic bezier curve: B(t) = (1-t)²P₀ + 2(1-t)tP₁ + t²P₂
+            const P0 = { x: 50, y: 200 };   // Start point
+            const P1 = { x: 300, y: 50 };   // Control point
+            const P2 = { x: 550, y: 200 };  // End point
+            
+            const x = Math.pow(1-t, 2) * P0.x + 2*(1-t)*t * P1.x + Math.pow(t, 2) * P2.x;
+            const y = Math.pow(1-t, 2) * P0.y + 2*(1-t)*t * P1.y + Math.pow(t, 2) * P2.y;
+            
+            return { x, y };
+        }
+
+        function setSunrise() {
+            body.className = 'morning';
+            sun.className = 'sun morning-glow';
+            sunriseBtn.classList.add('active');
+            sunsetBtn.classList.remove('active');
+            starsContainer.classList.remove('visible');
+            cloudsContainer.classList.add('visible');
+            
+            // Position sun at sunrise (start of arc)
+            const pos = getArcPosition(0);
+            sun.style.left = pos.x + 'px';
+            sun.style.top = pos.y + 'px';
+        }
+
+        function setSunset() {
+            body.className = 'evening';
+            sun.className = 'sun evening-glow';
+            sunsetBtn.classList.add('active');
+            sunriseBtn.classList.remove('active');
+            
+            // Position sun at sunset (end of arc)
+            const pos = getArcPosition(1);
+            sun.style.left = pos.x + 'px';
+            sun.style.top = pos.y + 'px';
+            
+            setTimeout(() => {
+                body.className = 'night';
+                starsContainer.classList.add('visible');
+            }, 1500);
+            
+            cloudsContainer.classList.remove('visible');
+        }
+
+        // Initialize with sunrise view
+        setSunrise();
+    </script>
+</body>
+</html>
